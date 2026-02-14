@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Tilde: 500 Palabras</title>
+    <style>
+        :root { --naranja: #e67e22; --verde: #27ae60; --rojo: #c0392b; --azul: #2980b9; --gris: #bdc3c7; }
+        body { font-family: 'Segoe UI', sans-serif; background: #fdf2e9; text-align: center; color: #2c3e50; margin: 0; padding: 15px; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 25px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 6px solid var(--naranja); }
+        .hidden { display: none !important; }
+        .btn-menu { width: 90%; padding: 20px; font-size: 1.2rem; font-weight: bold; border: none; border-radius: 15px; cursor: pointer; color: white; margin: 10px 0; transition: 0.3s; }
+        .lvl-btn { background: var(--naranja); box-shadow: 0 5px 0 #d35400; }
+        .mix-btn { background: #2c3e50; }
+        .stats-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .badge { background: var(--naranja); color: white; padding: 8px 15px; border-radius: 10px; font-weight: bold; }
+        .word-card { font-size: 3.2rem; font-weight: 800; color: #d35400; padding: 25px; margin: 15px 0; border: 3px dashed var(--naranja); border-radius: 20px; background: #fffaf0; min-height: 70px; display: flex; align-items: center; justify-content: center; line-height: 1; text-transform: lowercase; }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .btn-cat { border: none; padding: 18px; font-size: 1.1rem; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; position: relative; }
+        .active-btn { box-shadow: 0 5px 0 rgba(0,0,0,0.2); opacity: 1; }
+        .active-btn:active { transform: translateY(3px); box-shadow: none; }
+        .locked-btn { background: var(--gris) !important; cursor: not-allowed; opacity: 0.5; box-shadow: none; }
+        .locked-btn::after { content: "🔒"; position: absolute; top: 5px; right: 10px; font-size: 0.8rem; }
+        .aguda { background: #1abc9c; } .llana { background: #3498db; } 
+        .esdrujula { background: #9b59b6; } .sobresdrujula { background: #e91e63; }
+        .timer-bg { width: 100%; background: #eee; height: 10px; border-radius: 10px; margin: 15px 0; overflow: hidden; }
+        .timer-fill { height: 100%; background: var(--rojo); width: 100%; transition: width 0.1s linear; }
+        #feedback { font-size: 1.4rem; font-weight: bold; height: 35px; margin: 10px 0; }
+        .btn-stop { background: #7f8c8d; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin-top: 20px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.8rem; }
+        .row-ok { background: #d4edda; } .row-no { background: #f8d7da; }
+        th, td { padding: 6px; border-bottom: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="menu">
+        <h1 style="color: var(--naranja);">🎯 Misión Tilde: +500</h1>
+        <p>Desbloquea categorías superando los 250 puntos.</p>
+        <button class="btn-menu lvl-btn" onclick="iniciar(1)">🚀 Modo Aventura (Progresivo)</button>
+        <button class="btn-menu mix-btn" style="color:white" onclick="iniciar('mezcla')">🌪️ Mezcla Total (Todas)</button>
+    </div>
+
+    <div id="game" class="hidden">
+        <div class="stats-bar">
+            <div class="badge">Nivel <span id="lvl-num">1</span>: <span id="pts">0</span>/250</div>
+            <div id="lives" style="font-size: 1.5rem;">❤️❤️❤️</div>
+        </div>
+        <div class="timer-bg"><div id="timer-bar" class="timer-fill"></div></div>
+        <div id="word" class="word-card">---</div>
+        <div class="btn-grid">
+            <button id="btn-Aguda" class="btn-cat aguda" onclick="comprobar('Aguda')">Aguda</button>
+            <button id="btn-Llana" class="btn-cat llana" onclick="comprobar('Llana')">Llana</button>
+            <button id="btn-Esdrújula" class="btn-cat esdrujula" onclick="comprobar('Esdrújula')">Esdrújula</button>
+            <button id="btn-Sobresdrújula" class="btn-cat sobresdrujula" onclick="comprobar('Sobresdrújula')">Sobresdrújula</button>
+        </div>
+        <div id="feedback"></div>
+        <button class="btn-stop" onclick="finalizar()">⏹ Finalizar y Ver Notas</button>
+    </div>
+
+    <div id="results" class="hidden">
+        <h2>Misión Finalizada</h2>
+        <div style="font-size: 2.5rem; color: var(--verde); font-weight: bold;" id="res-pts">0</div>
+        <div id="res-table" style="max-height: 350px; overflow-y: auto;"></div>
+        <button class="btn-menu lvl-btn" onclick="location.reload()">Nuevo Intento</button>
+    </div>
+</div>
+
+<script>
+    const db = {
+        "Aguda": ["sofá", "café", "león", "reloj", "pared", "ratón", "balón", "perú", "jardín", "avión", "arroz", "portal", "salud", "compás", "jamás", "papel", "correrá", "botón", "natural", "ciprés", "altar", "colibrí", "acción", "marfil", "virtud", "capitán", "alemán", "soñar", "inglés", "mamá", "está", "allí", "ojalá", "cantó", "desdén", "atrás", "así", "prevención", "corazón", "beber", "vivir", "comió", "estudiar", "verdad", "pasión", "razón", "balcón", "canción", "cafetal", "sentí", "revolver", "avestruz", "perdiz", "feliz", "tenaz", "capaz", "ajedrez", "regaló", "quizás", "rubí", "champú", "maní", "mentón", "bastón", "camión", "dragón", "salmón", "atún", "tiburón", "huracán", "volcán", "además", "bombón", "betún", "calzón", "cancún", "cartón", "cebú", "chimpancé", "cliché", "común", "cupón", "decidí", "dejó", "después", "detrás", "dominó", "dormí", "echar", "edad", "faisán", "favor", "frenesí", "fumar", "galán", "ganar", "girar", "guaraní", "habitó", "hablar", "iglú", "imán", "interés", "irak", "israel", "itinerar", "jabalí", "jamón", "japón", "jugar", "judío", "latín", "llegó", "llanura", "magreb", "malí", "mamá", "maní", "mantel", "marqués", "medal", "mentir", "menú", "mirar", "misión", "moral", "moscú", "motín", "motor", "nación", "negar", "noel", "obús", "ojalá", "ordenador", "organización", "panteón", "papá", "paraguay", "parchís", "pastor", "patín", "pavor", "pegar", "pensar", "peón", "perfil", "picor", "pincel", "pingüé", "piñón", "planchar", "poder", "preguntar", "presión", "primor", "prisión", "pulmón", "quemar", "querer", "quiché", "ración", "radar", "ramón", "reacción", "rebelión", "recién", "redención", "refrán", "región", "reloj", "rencor", "reunión", "revés", "rincón", "robot", "roedor", "rumor", "saber", "sabor", "sacar", "salón", "salud", "saltar", "sanar", "saudí", "sector", "seducir", "señal", "señor", "sentir", "sofá", "solar", "soler", "soñar", "tabú", "talar", "taller", "tambor", "tapiz", "televisor", "temor", "tenedor", "terrón", "timón", "tirar", "tomar", "tractor", "traición", "unión", "untar", "usted", "vaciar", "valor", "vapor", "varón", "vencer", "venir", "vergel", "vestir", "viajar", "vibrar", "vigor", "violín", "visión", "volar", "votar", "yacía", "yogur", "zafiro", "zigzag", "zurrón"],
+        "Llana": ["lápiz", "mesa", "árbol", "silla", "cárcel", "libro", "ventana", "fútbol", "azúcar", "perro", "césped", "trébol", "joven", "examen", "amigo", "zapato", "difícil", "móvil", "tarde", "casa", "luna", "póster", "clavo", "ladrillo", "álbum", "frágil", "suave", "líder", "carácter", "martes", "mano", "suerte", "ojo", "bosque", "río", "duende", "nube", "abarca", "abuelo", "aceite", "acento", "activa", "aduana", "adulto", "afueras", "agenda", "agosto", "aguas", "ahorro", "aire", "alerta", "almas", "almuerzo", "altura", "alumno", "amigas", "ancho", "andante", "anillo", "animales", "antes", "anuncio", "apartes", "apoyo", "apunte", "arena", "armas", "aroma", "asiento", "asomo", "asunto", "ataque", "atento", "aviso", "ayuda", "baile", "banco", "barco", "barrio", "bastante", "basura", "batalla", "bebe", "beso", "billete", "blanco", "boca", "bolsa", "bomba", "bonito", "borde", "brazo", "brillante", "bueno", "bulto", "burro", "buscan", "caballo", "cabello", "cadena", "calle", "cama", "camino", "campo", "canas", "cansado", "canto", "capas", "cara", "carga", "carne", "carpeta", "carro", "carta", "casas", "casco", "casi", "caso", "causa", "caza", "cebra", "cejas", "celos", "cerca", "cerdo", "cerro", "cesta", "chica", "chino", "chiste", "choque", "chorro", "ciego", "cielo", "cifra", "cinco", "cinta", "clase", "clima", "coche", "codo", "cola", "colorado", "coma", "cometa", "comida", "como", "compra", "conmigo", "contra", "copa", "copia", "coro", "corto", "cosa", "costa", "crema", "cuadro", "cuanto", "cuatro", "cubo", "cuello", "cuenta", "cuerda", "cuerpo", "cueva", "culpa", "cuna", "curso", "curva", "dama", "danza", "dato", "dedo", "deja", "delante", "demás", "dentro", "derecho", "deriva", "deseo", "deuda", "día", "diario", "diente", "dieta", "dinero", "disco", "doble", "doce", "doctora", "dolar", "dolor", "donde", "dormida", "dorso", "dosmil", "duele", "dueño", "dulce", "duro", "echan", "echa", "eco", "edad", "efecto", "ejemplo", "eligen", "ella", "ellos", "embargo", "empate", "empuje", "enano", "encima", "enero", "enlace", "enojo", "ensayo", "entera", "entrada", "entre", "envía", "equipo", "error", "escala", "escena", "escoba", "escudo", "escuela", "espalda", "espejo", "espera", "esposa", "espuma", "esquina", "estado", "este", "estilo", "esto", "estrella", "etapa", "eterno", "evita", "extra", "fácil", "falda", "fallo", "falso", "falta", "fama", "familia", "famoso", "fango", "fase", "fecunda", "fecha", "felices", "femenino", "feo", "feria", "fiesta", "figura", "fijo", "fila", "finales", "fino", "firma", "flaco", "flanco", "flecha", "flores", "fluido", "foco", "fofo", "folio", "fondo", "forma", "foto", "freno", "fresa", "frío", "frito", "fruta", "fuego", "fuente", "fuerte", "fuerza", "fuga", "funda", "furia", "fusil", "gafas", "gala", "galgo", "gana", "gancho", "ganso", "garra", "gasto", "gato", "gemas", "gente", "gesto", "gigante", "giro", "globo", "goma", "gordo", "gorra", "gota", "grado", "grano", "grasa", "gratis", "grave", "grieta", "grifo", "grito", "grupo", "guante", "guapa", "guapo", "guarda", "guerra", "guía", "guijo", "guisado", "guiso", "guitarra", "gusano", "gusto", "haba", "habla", "hacha", "hacia", "hambre", "harto", "hasta", "hazlo", "hecho", "helado", "hembra", "hermano", "hielo", "hierba", "hierro", "hija", "hijo", "hilo", "himno", "hoja", "hola", "hombre", "hombro", "hongo", "honra", "hora", "horca", "hormiga", "horno", "hospital", "hostil", "hoyo", "hueco", "huelga", "huella", "huerta", "hueso", "huevo", "huida", "humo", "humus", "hundido", "hurto", "idea", "iglesia", "igual", "isla", "italia", "itinerario", "izado", "izquierdo", "jabón", "jadeo", "jaula", "jefe", "jueves", "jugo", "junto", "justo", "juventud", "juzga"],
+        "Esdrújula": ["pájaro", "médico", "último", "sábado", "lámpara", "teléfono", "brújula", "música", "página", "rápido", "océano", "cámara", "plátano", "fábrica", "víbora", "ejército", "túnica", "clásico", "árabe", "vértigo", "química", "círculo", "número", "público", "ánimo", "lógica", "mágico", "física", "espátula", "átomo", "relámpago", "brócoli", "pirámide", "hábito", "pétalo", "cráneo", "ábaco", "académico", "acústico", "aéreo", "afónico", "agónico", "alérgico", "álgebra", "altímetro", "ámbar", "ámbito", "amén", "américa", "análisis", "andrómeda", "ángulo", "antártico", "antibiótico", "apéndice", "árbitro", "área", "aritmética", "arsénico", "artículo", "asfáltico", "atlántico", "atleta", "atmósfera", "atómico", "auténtico", "automático", "báculo", "bárbaro", "bélgica", "biológico", "bolígrafo", "botánico", "cálculo", "cálido", "calórico", "caótico", "cápsula", "carátula", "catálogo", "católico", "cédula", "célebre", "céntimo", "cerámica", "césped", "científico", "círculo", "cítrico", "clínico", "código", "colérico", "cómico", "cómodo", "cóncavo", "conómetro", "cónyuge", "copérnico", "crédito", "crítico", "crónica", "cuadrilátero", "cúbico", "cúpula", "cutícula", "dactilar", "década", "décimo", "demócrata", "depósito", "despótico", "diagnóstico", "didáctico", "dinámico", "dióxido", "diplomático", "drástico", "eclíptico", "ecológico", "económico", "ecuación", "elástico", "eléctrico", "electrónico", "elíptico", "énfasis", "enigmático", "época", "equívoco", "erótico", "escándalo", "escéptico", "esfuerzo", "espantapájaros", "espectáculo", "espíritu", "esporádico", "estábulo", "estándar", "estático", "estética", "estómago", "estratégico", "etérico", "ético", "exótico", "éxito", "éxtasis", "fábula", "fáctico", "fantástico", "fármaco", "fenómeno", "férreo", "fértil", "fetiche", "ficticio", "filántropo", "filósofo", "fisiológico", "flácido", "fonético", "fósforo", "fotográfico", "frágil", "frívolo", "fútil", "galáctico", "galápago", "gándara", "genérico", "genético", "geográfico", "geológico", "geométrico", "gestículo", "glándula", "gótico", "gráfico", "gramática", "gránulo", "gravitacional", "guarnición", "hábito", "hectárea", "helicóptero", "hemisferio", "hemorrágico", "hermético", "héroe", "hierático", "hígado", "higiénico", "hipérbole", "hipócrita", "hipótesis", "hispánico", "histórico", "holograma", "horóscopo", "hospicio", "humanístico", "húmedo", "húmero", "humorístico", "idéntico", "idílico", "idóneo", "ígneo", "ignífugo", "ilógico", "índice", "indómito", "informático", "ingenuo", "insípido", "insólito", "íntegro", "intrínseco", "irónico", "isósceles", "isótopo", "itálica", "itinerario", "jábega", "jerárquico", "júbilo", "jurásico", "jurídico"],
+        "Sobresdrújula": ["cuéntamelo", "rápidamente", "tráetelo", "fácilmente", "éticamente", "dibújamelo", "véndemelo", "ágilmente", "ábremelo", "ébriamente", "recuérdamelo", "corrígemelo", "trágatelo", "búscatelo", "échatelo", "guárdamelo", "pruébatelo", "míratelo", "léeselo", "quítatelo", "véndeselo", "coméntaselo", "recógetelo", "escríbeselo", "bébetelo", "cómpratelo", "repíteselo", "imagínatelo", "asígnalo", "devuélvamelo", "prepáratelo", "regálaselo", "préstamelo", "permítaselo", "juégatelo", "cámbiatelo", "áteselo", "bájatelo", "estúdiatelo", "míraselo", "págamelo", "sácatelo", "úndeselo", "véndaselo", "llévatelo", "léetelo", "guárdanoslo", "escúchatelo", "entrégaselo", "dándomelo", "contándoselo", "comiéndoselo", "cantándotelo", "bebiéndoselo", "atándomelo", "arreglándoselo", "apartándomelo", "agarrándomelo", "advirtiéndomelo", "abrúchalo", "académicamente", "ágilmente", "alegremente", "analíticamente", "automáticamente", "bárbaramente", "básicamente", "benévolamente", "buenamente", "cándidamente", "caóticamente", "casualmente", "ciegamente", "clásicamente", "cómodamente", "comúnmente", "cordialmente", "cortésmente", "críticamente", "cruelmente", "débilmente", "decididamente", "democráticamente", "difícilmente", "dignamente", "dinámicamente", "docilmente", "drásticamente", "dulcemente", "eficazmente", "elocuentemente", "enérgicamente", "erróneamente", "estéticamente", "estúpidamente", "etéreamente", "éticamente", "eufóricamente", "evidéntemente", "exactamente", "excesivamente", "exóticamente", "explícitamente", "extrañamente", "fácilmente", "falsamente", "fantásticamente", "fatalmente", "fielmente", "físicamente", "flácidamente", "fluidamente", "fríamente", "frívolamente", "fuertemente", "fútilmente", "galantemente", "genéricamente", "gentilmente", "geográficamente", "graciosamente", "gratuitamente", "gravemente", "hábilmente", "herméticamente", "heroicamente", "hispánicamente", "históricamente", "honradamente", "horriblemente", "húmedamente", "humildemente", "idealmente", "idénticamente", "idóneamente", "ilícitamente", "ilógicamente", "implícitamente", "impulsivamente", "incuestionablemente", "indebidamente", "independientemente", "indiscutiblemente", "indómitamente", "inevitablemente", "infelizmente", "informáticamente", "ingenuamente", "inicialmente", "injustamente", "inmediatamente", "inmortalmente", "inocentemente", "insoportablemente", "íntegramente", "intempestivamente", "inútilmente", "irónicamente", "irresistiblemente", "jamás", "jovialmente", "juntamente", "justamente", "lánguidamente", "largamente", "lastimeramente", "legalmente", "lentamente", "libremente", "lícitamente", "ligeramente", "limpiamente", "lógicamente", "lúcidamente", "luminosamente", "mágicamente", "magníficamente", "malamente", "malditamente", "manifiestamente", "mansamente", "maravillosamente", "matemáticamente", "mayormente", "mecánicamente", "mediocremente", "melancólicamente", "mentalmente", "meramente", "metafóricamente", "metódicamente", "míseramente", "miserablemente", "místicamente", "míticamente", "modernamente", "módicamente", "morbosamente", "mortalmente", "múdamente", "músicamente", "mutiladamente", "mutuamente"]
+    };
+
+    let nivel = 1, ptsLvl = 0, ptsTotal = 0, vidas = 3, timer, tRestante, palabraAct, catAct, modo = "", historial = [];
+
+    function iniciar(m) {
+        modo = m;
+        nivel = (m === 'mezcla') ? 3 : 1;
+        document.getElementById('menu').classList.add('hidden');
+        document.getElementById('game').classList.remove('hidden');
+        actualizarBotones();
+        siguiente();
+        reloj();
+    }
+
+    function actualizarBotones() {
+        const cats = ["Aguda", "Llana", "Esdrújula", "Sobresdrújula"];
+        let activas = (nivel === 1) ? ["Aguda", "Llana"] : (nivel === 2) ? ["Aguda", "Llana", "Esdrújula"] : cats;
+
+        cats.forEach(c => {
+            const btn = document.getElementById('btn-' + c);
+            btn.className = 'btn-cat ' + c.toLowerCase().replace('ú','u') + (activas.includes(c) ? ' active-btn' : ' locked-btn');
+            btn.disabled = !activas.includes(c);
+        });
+        document.getElementById('lvl-num').innerText = (modo === 'mezcla') ? "MIX" : nivel;
+    }
+
+    function siguiente() {
+        document.getElementById('feedback').innerText = "";
+        let activas = (nivel === 1) ? ["Aguda", "Llana"] : (nivel === 2) ? ["Aguda", "Llana", "Esdrújula"] : ["Aguda", "Llana", "Esdrújula", "Sobresdrújula"];
+        catAct = activas[Math.floor(Math.random() * activas.length)];
+        palabraAct = db[catAct][Math.floor(Math.random() * db[catAct].length)];
+        document.getElementById('word').innerText = palabraAct;
+    }
+
+    function comprobar(ans) {
+        if (ans === catAct) {
+            ptsLvl += 10; ptsTotal += 10;
+            tRestante = Math.min(tRestante + 4.5, 30);
+            document.getElementById('pts').innerText = ptsLvl;
+            document.getElementById('feedback').innerText = "✅ ¡Bien!";
+            document.getElementById('feedback').style.color = "var(--verde)";
+            historial.push({w: palabraAct, ok: true, sol: catAct});
+            
+            if (modo !== 'mezcla' && ptsLvl >= 250 && nivel < 3) {
+                nivel++; ptsLvl = 0;
+                alert("¡Desbloqueado! Nivel " + nivel);
+                actualizarBotones();
+                document.getElementById('pts').innerText = "0";
+            }
+            setTimeout(siguiente, 600);
+        } else {
+            vidas--;
+            document.getElementById('lives').innerText = "❤️".repeat(vidas);
+            document.getElementById('feedback').innerText = "❌ Era " + catAct;
+            document.getElementById('feedback').style.color = "var(--rojo)";
+            historial.push({w: palabraAct, ok: false, sol: catAct});
+            if (vidas <= 0) setTimeout(finalizar, 800);
+            else setTimeout(siguiente, 1200);
+        }
+    }
+
+    function reloj() {
+        tRestante = 30;
+        timer = setInterval(() => {
+            tRestante -= 0.1;
+            document.getElementById('timer-bar').style.width = (tRestante / 30 * 100) + "%";
+            if (tRestante <= 0) {
+                vidas--;
+                document.getElementById('lives').innerText = "❤️".repeat(vidas);
+                if (vidas <= 0) finalizar();
+                else { tRestante = 30; siguiente(); }
+            }
+        }, 100);
+    }
+
+    function finalizar() {
+        clearInterval(timer);
+        document.getElementById('game').classList.add('hidden');
+        document.getElementById('results').classList.remove('hidden');
+        document.getElementById('res-pts').innerText = ptsTotal + " Puntos";
+        
+        let h = `<table><tr><th>Palabra</th><th>Tipo</th><th>Ok</th></tr>`;
+        historial.forEach(i => h += `<tr class="${i.ok?'row-ok':'row-no'}"><td>${i.w}</td><td>${i.sol}</td><td>${i.ok?'✅':'❌'}</td></tr>`);
+        document.getElementById('res-table').innerHTML = h + `</table>`;
+    }
+</script>
+</body>
+</html>
